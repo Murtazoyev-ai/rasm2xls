@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rasm2XLS — Rasmlardan Excel (.xlsx / .xls) yaratish</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #1f1b84;
+      --primary-hover: #151261;
+      --accent: #2563eb;
+      --border: #dce1ec;
+      --text: #1e293b;
+      --muted: #64748b;
+      --warn-bg: #fff7ed;
+      --warn-border: #fdba74;
+      --warn-text: #c2410c;
+      --ok: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      color: var(--primary);
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 2px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 32px 20px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: #eef2ff;
+    }
+    .dropzone p { margin: 6px 0; color: var(--muted); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #166534; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover:not(:disabled) { background: #f1f5f9; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 16px;
+    }
+    .progress-wrap {
+      margin-top: 16px;
+      display: none;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+    .progress-text {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: #e0e7ff;
+      color: var(--primary);
+    }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 600px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 8px;
+      text-align: center;
+      font-weight: 600;
+      border: 1px solid #2e299e;
+      white-space: nowrap;
+    }
+    tbody td {
+      border: 1px solid var(--border);
+      padding: 4px 6px;
+      vertical-align: middle;
+    }
+    tbody tr.family-sep td {
+      background: #f1f5f9;
+      height: 10px;
+      padding: 0;
+    }
+    tbody tr.has-warning {
+      background: var(--warn-bg);
+    }
+    td input {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 5px 6px;
+      font-size: 0.88rem;
+      border-radius: 4px;
+    }
+    td input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #fff;
+    }
+    .warn-list {
+      font-size: 0.78rem;
+      color: var(--warn-text);
+    }
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: #dc2626;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 4px 8px;
+    }
+    .error-box {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Rasm2XLS — Rasmlardan Excel yaratish</h1>
+        <div class="subtitle">Telefon kamerasi rasmlaridan (12-15 kishilik sahifalar, 800-1000+ kishigacha) avtomatik .xlsx / .xls fayl</div>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="grid-2">
+        <div id="apiKeyGroup">
+          <label for="apiKey">Gemini API Kaliti</label>
+          <input type="password" id="apiKey" placeholder="AIza... (yoki .env fayldan olinadi)" />
+        </div>
+        <div>
+          <label for="modelSelect">AI Model</label>
+          <select id="modelSelect">
+            <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash (Tez va tejamkor — tavsiya etiladi)</option>
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro (Murakkab qo'lyozmalar uchun)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <strong>Rasmlarni shu yerga tashlang yoki tanlash uchun bosing</strong>
+        <p>Bir vaqtning o'zida 10, 50, 80+ ta telefon rasmini yuklashingiz mumkin (JPG, PNG, WEBP)</p>
+        <p id="fileSummary" style="color: var(--primary); font-weight: 600;"></p>
+        <input type="file" id="fileInput" accept="image/*" multiple hidden />
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="startBtn" disabled>Rasmlarni o'qishni boshlash</button>
+        <button class="btn btn-outline" id="clearFilesBtn" style="display:none;">Fayllarni tozalash</button>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">Tayyorlanmoqda...</div>
+      </div>
+
+      <div class="error-box" id="errorBox"></div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none;">
+      <div class="stats">
+        <span class="badge" id="totalPeopleBadge">Jami: 0 ta inson</span>
+        <span class="badge badge-warn" id="warningBadge">Tekshirish kerak: 0 ta</span>
+        <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer;">
+          <input type="checkbox" id="filterWarnings" /> Faqat ogohlantirishli qatorlarni ko'rsatish
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:55px;">№</th>
+              <th style="min-width:240px;">F.I.Sh.</th>
+              <th style="width:125px;">Tug'ilgan sanasi</th>
+              <th style="width:140px;">Pasport/Metrika</th>
+              <th style="width:165px;">JShShIR (PINFL)</th>
+              <th style="width:70px;">Oila</th>
+              <th style="min-width:180px;">Izoh / Tekshiruv</th>
+              <th style="width:45px;"></th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-outline" id="addRowBtn">+ Qator qo'shish</button>
+        <input type="text" id="exportFilename" value="aholi_royxati" style="width:200px;" placeholder="Fayl nomi" />
+        <button class="btn btn-success" id="exportXlsxBtn">.xlsx yuklab olish (Tavsiya)</button>
+        <button class="btn btn-primary" id="exportXlsBtn">.xls yuklab olish</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const fileSummary = document.getElementById('fileSummary');
+    const startBtn = document.getElementById('startBtn');
+    const clearFilesBtn = document.getElementById('clearFilesBtn');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const errorBox = document.getElementById('errorBox');
+    const resultCard = document.getElementById('resultCard');
+    const tableBody = document.getElementById('tableBody');
+    const totalPeopleBadge = document.getElementById('totalPeopleBadge');
+    const warningBadge = document.getElementById('warningBadge');
+    const filterWarnings = document.getElementById('filterWarnings');
+
+    let selectedFiles = [];
+    let records = [];
+
+    // Check if .env already has GEMINI_API_KEY
+    fetch('/api/health').then(r => r.json()).then(data => {
+      if (data.has_env_api_key) {
+        document.getElementById('apiKey').placeholder = "Serverdagi .env kaliti ishlatiladi (ixtiyoriy)";
+      }
+    }).catch(() => {});
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+    function handleFiles(fileList) {
+      const imgs = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+      selectedFiles = selectedFiles.concat(imgs);
+      updateFileUI();
+    }
+
+    function updateFileUI() {
+      if (selectedFiles.length > 0) {
+        fileSummary.textContent = `${selectedFiles.length} ta rasm tanlandi`;
+        startBtn.disabled = false;
+        clearFilesBtn.style.display = 'inline-flex';
+      } else {
+        fileSummary.textContent = '';
+        startBtn.disabled = true;
+        clearFilesBtn.style.display = 'none';
+      }
+    }
+
+    clearFilesBtn.addEventListener('click', () => {
+      selectedFiles = [];
+      fileInput.value = '';
+      updateFileUI();
+    });
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = msg ? 'block' : 'none';
+    }
+
+    startBtn.addEventListener('click', async () => {
+      if (!selectedFiles.length) return;
+      showError('');
+      startBtn.disabled = true;
+      progressWrap.style.display = 'block';
+      progressFill.style.width = '2%';
+      progressText.textContent = `${selectedFiles.length} ta rasm yuborilmoqda...`;
+
+      const formData = new FormData();
+      selectedFiles.forEach(f => formData.append('files', f));
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const model = document.getElementById('modelSelect').value;
+      if (apiKey) formData.append('api_key', apiKey);
+      formData.append('model', model);
+
+      try {
+        const res = await fetch('/api/extract', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Xatolik yuz berdi');
+
+        const evtSource = new EventSource(`/api/jobs/${data.job_id}/events`);
+        evtSource.onmessage = (event) => {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'progress') {
+            const pct = Math.round((msg.done / msg.total) * 100);
+            progressFill.style.width = `${pct}%`;
+            progressText.textContent = `Qayta ishlanmoqda: ${msg.done} / ${msg.total} rasm (${msg.filename} — ${msg.extracted_count} kishi topildi)`;
+          } else if (msg.type === 'done') {
+            evtSource.close();
+            progressFill.style.width = '100%';
+            progressText.textContent = `Tugallandi! Jami ${msg.records.length} ta inson ma'lumoti olindi.`;
+            records = msg.records;
+            if (msg.errors && msg.errors.length) {
+              showError("Ba'zi rasmlarda xatolik: " + msg.errors.join(' | '));
+            }
+            renderTable();
+            resultCard.style.display = 'block';
+            startBtn.disabled = false;
+          } else if (msg.type === 'error') {
+            evtSource.close();
+            showError(msg.message);
+            startBtn.disabled = false;
+          }
+        };
+        evtSource.onerror = () => {
+          evtSource.close();
+          showError("Server bilan aloqa uzildi.");
+          startBtn.disabled = false;
+        };
+      } catch (err) {
+        showError(err.message);
+        startBtn.disabled = false;
+      }
+    });
+
+    function renderTable() {
+      tableBody.innerHTML = '';
+      const onlyWarn = filterWarnings.checked;
+      let warnCount = 0;
+      let prevFam = null;
+
+      records.forEach((rec, idx) => {
+        const hasWarn = rec.warnings && rec.warnings.length > 0;
+        if (hasWarn) warnCount++;
+        if (onlyWarn && !hasWarn) return;
+
+        if (!onlyWarn && prevFam !== null && rec.family_group !== prevFam) {
+          const sep = document.createElement('tr');
+          sep.className = 'family-sep';
+          sep.innerHTML = '<td colspan="8"></td>';
+          tableBody.appendChild(sep);
+        }
+        prevFam = rec.family_group;
+
+        const tr = document.createElement('tr');
+        if (hasWarn) tr.className = 'has-warning';
+
+        tr.innerHTML = `
+          <td style="text-align:center; font-weight:600;">${idx + 1}</td>
+          <td><input type="text" value="${escapeHtml(rec.full_name)}" data-idx="${idx}" data-field="full_name" /></td>
+          <td><input type="text" value="${escapeHtml(rec.birth_date)}" data-idx="${idx}" data-field="birth_date" style="text-align:center;" /></td>
+          <td><input type="text" value="${escapeHtml(rec.passport_or_metrica)}" data-idx="${idx}" data-field="passport_or_metrica" style="text-align:center;" /></td>
+          <td><input type="text" value="${escapeHtml(rec.pinfl)}" data-idx="${idx}" data-field="pinfl" style="text-align:center; font-family:monospace;" /></td>
+          <td><input type="text" value="${rec.family_group}" data-idx="${idx}" data-field="family_group" style="text-align:center;" /></td>
+          <td><div class="warn-list">${hasWarn ? rec.warnings.join('; ') : '<span style="color:#16a34a;">OK</span>'}</div></td>
+          <td style="text-align:center;"><button class="del-btn" data-del="${idx}" title="O'chirish">&times;</button></td>
+        `;
+        tableBody.appendChild(tr);
+      });
+
+      totalPeopleBadge.textContent = `Jami: ${records.length} ta inson`;
+      warningBadge.textContent = `Tekshirish kerak: ${warnCount} ta`;
+    }
+
+    tableBody.addEventListener('change', (e) => {
+      const target = e.target;
+      if (target.tagName === 'INPUT') {
+        const idx = parseInt(target.dataset.idx, 10);
+        const field = target.dataset.field;
+        if (field === 'family_group') {
+          records[idx][field] = parseInt(target.value, 10) || 1;
+        } else {
+          records[idx][field] = target.value;
+        }
+      }
+    });
+
+    tableBody.addEventListener('click', (e) => {
+      const delIdx = e.target.dataset.del;
+      if (delIdx !== undefined) {
+        records.splice(parseInt(delIdx, 10), 1);
+        renderTable();
+      }
+    });
+
+    filterWarnings.addEventListener('change', renderTable);
+
+    document.getElementById('addRowBtn').addEventListener('click', () => {
+      const lastFam = records.length ? records[records.length - 1].family_group : 1;
+      records.push({
+        full_name: '',
+        birth_date: '',
+        passport_or_metrica: '',
+        pinfl: '',
+        family_group: lastFam,
+        warnings: ["Yangi qator"],
+        source_image: ''
+      });
+      renderTable();
+    });
+
+    async function downloadExcel(format) {
+      if (!records.length) return;
+      const filename = document.getElementById('exportFilename').value.trim() || 'royxat';
+      const res = await fetch('/api/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ records, format, filename })
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        showError(err.detail || 'Eksport xatoligi');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${filename}.${format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('exportXlsxBtn').addEventListener('click', () => downloadExcel('xlsx'));
+    document.getElementById('exportXlsBtn').addEventListener('click', () => downloadExcel('xls'));
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
